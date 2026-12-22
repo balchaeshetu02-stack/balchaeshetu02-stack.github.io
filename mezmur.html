@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>የመዝሙር ዝርዝር</title>
+<style>
+:root{--bg:#f7f8fc;--card:#fff;--ink:#17203a;--soft:#5b6480;--main:#2e3f8f;--on:#fff;--line:#dde1ee}
+.dark{--bg:#0f1426;--card:#19203a;--ink:#eef0f8;--soft:#a5adc8;--main:#e3b54a;--on:#17203a;--line:#2c3556;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans Ethiopic","Abyssinica SIL",sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:1.4rem;margin:0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+input,select,textarea{width:100%;margin:6px 0}
+button.on{background:var(--main);color:var(--on)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:700}
+summary small{color:var(--soft);font-weight:400;margin-left:8px}
+pre{white-space:pre-wrap;font:inherit}
+form{margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>የመዝሙር ዝርዝር</h1><button id="mode">ዳርክ ሞድ</button></header>
+<input id="q" type="search" placeholder="በርዕስ ወይም በግጥም ፈልግ" aria-label="ፈልግ">
+<nav id="tabs"></nav>
+<div id="list"></div>
+<details><summary>አዲስ መዝሙር ጨምር</summary>
+<form id="f">
+<input id="t" placeholder="ርዕስ" required>
+<select id="c"></select>
+<textarea id="w" rows="6" placeholder="ግጥሙን እዚህ ይጻፉ" required></textarea>
+<button class="on">አስቀምጥ</button>
+</form></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const cats=["የምስጋና","የንስሐ","የበዓል","የጸሎት","ሌሎች"];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let songs=load("songs",cats.slice(0,4).map(c=>({t:"ምሳሌ፦ "+c+" መዝሙር",c,w:"የመዝሙሩ ግጥም እዚህ ይገባል።"})));
+let cat="ሁሉም",dark=load("dark",false);
+function theme(){document.documentElement.classList.toggle("dark",dark);$("mode").textContent=dark?"ላይት ሞድ":"ዳርክ ሞድ"}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function draw(){
+  $("tabs").replaceChildren(...["ሁሉም",...cats].map(c=>{const b=el("button",c);if(c===cat)b.className="on";b.onclick=()=>{cat=c;draw()};return b}));
+  const q=$("q").value.trim().toLowerCase();
+  const found=songs.filter(s=>(cat==="ሁሉም"||s.c===cat)&&(s.t+" "+s.w).toLowerCase().includes(q));
+  $("list").replaceChildren(...found.map(s=>{
+    const d=document.createElement("details"),h=el("summary",s.t),x=el("button","ሰርዝ");
+    h.append(el("small",s.c));
+    x.onclick=()=>{if(x.dataset.sure){songs.splice(songs.indexOf(s),1);save("songs",songs);draw()}else{x.dataset.sure=1;x.textContent="ለማረጋገጥ ደግመው ይጫኑ"}};
+    d.append(h,el("pre",s.w),x);return d}));
+  if(!found.length)$("list").append(el("p","ምንም መዝሙር አልተገኘም። ሌላ ቃል ይሞክሩ ወይም አዲስ ይጨምሩ።"));
+}
+cats.forEach(c=>$("c").append(el("option",c)));
+$("q").oninput=draw;
+$("mode").onclick=()=>{dark=!dark;save("dark",dark);theme()};
+$("f").onsubmit=e=>{e.preventDefault();songs.push({t:$("t").value,c:$("c").value,w:$("w").value});const ok=save("songs",songs);e.target.reset();draw();if(!ok)alert("በዚህ ስልክ ማስቀመጥ አልተቻለም። በChrome ይክፈቱት።")};
+theme();draw();
+</script>
+</body>
+</html>
